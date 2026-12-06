@@ -1,0 +1,15 @@
+# Ansible local inventory and secrets
+ansible/inventory/hosts.yml
+ansible/group_vars/app_vps/secrets.yml
+ansible/group_vars/app_vps/vault.yml
+
+# Local env / editor
+.env
+.env.*
+!.env.example
+*.retry
+.idea/
+.vscode/
+*.swp
+.DS_Store
+/secrets

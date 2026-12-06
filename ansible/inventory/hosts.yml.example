@@ -1,0 +1,11 @@
+# Copy to hosts.yml (gitignored) and set the real key path / user.
+all:
+  vars:
+    ansible_user: root
+    ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+    ansible_ssh_common_args: "-o IdentitiesOnly=yes"
+  children:
+    app_vps:
+      hosts:
+        app:
+          ansible_host: APP_VPS_IP_OR_HOSTNAME

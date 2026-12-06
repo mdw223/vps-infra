@@ -1,0 +1,99 @@
+---
+- name: Prefer GitHub token from the environment
+  ansible.builtin.set_fact:
+    github_token: "{{ lookup('env', 'GITHUB_TOKEN') | default(github_token | default(ghcr_token | default('')), true) }}"
+  no_log: true
+
+- name: Require ICS secrets
+  ansible.builtin.assert:
+    that:
+      - ics_postgres_password is defined
+      - ics_postgres_password | length > 0
+      - ics_api_secret is defined
+      - ics_api_secret | length > 0
+      - ics_jwt_secret is defined
+      - ics_jwt_secret | length > 0
+      - ics_session_secret is defined
+      - ics_session_secret | length > 0
+      - ghcr_username is defined
+      - ghcr_username | length > 0
+      - ghcr_token is defined
+      - ghcr_token | length > 0
+    fail_msg: >-
+      Set ICS secrets and ghcr_token in group_vars/app_vps/secrets.yml
+      (see secrets.yml.example).
+  no_log: true
+
+- name: Create ICS deploy directory
+  ansible.builtin.file:
+    path: "{{ ics_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Fetch ICS compose.ghcr.yml from app repo
+  ansible.builtin.get_url:
+    url: >-
+      https://api.github.com/repos/{{ ics_github_repo }}/contents/{{ ics_compose_path }}?ref={{ ics_github_ref }}
+    dest: "{{ ics_dir }}/compose.yml"
+    headers:
+      Accept: application/vnd.github.raw+json
+      Authorization: "Bearer {{ github_token | default(ghcr_token) }}"
+    force: true
+    mode: "0644"
+  no_log: true
+
+- name: Fetch ICS Postgres init SQL from app repo
+  ansible.builtin.get_url:
+    url: >-
+      https://api.github.com/repos/{{ ics_github_repo }}/contents/{{ ics_init_sql_path }}?ref={{ ics_github_ref }}
+    dest: "{{ ics_dir }}/init.sql"
+    headers:
+      Accept: application/vnd.github.raw+json
+      Authorization: "Bearer {{ github_token | default(ghcr_token) }}"
+    force: true
+    mode: "0644"
+  no_log: true
+
+- name: Write ICS env file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ ics_dir }}/.env"
+    mode: "0600"
+  no_log: true
+
+- name: Log in to GHCR
+  ansible.builtin.command:
+    argv:
+      - docker
+      - login
+      - ghcr.io
+      - --username
+      - "{{ ghcr_username }}"
+      - --password-stdin
+    stdin: "{{ ghcr_token }}"
+  no_log: true
+  changed_when: true
+
+- name: Pull and start ICS stack
+  block:
+    - name: Pull ICS images
+      ansible.builtin.command:
+        argv: [docker, compose, pull]
+        chdir: "{{ ics_dir }}"
+
+    - name: Start ICS containers
+      ansible.builtin.command:
+        argv: [docker, compose, up, -d]
+        chdir: "{{ ics_dir }}"
+  always:
+    - name: Log out of GHCR
+      ansible.builtin.command:
+        argv: [docker, logout, ghcr.io]
+      changed_when: false
+
+- name: Wait for ICS API port
+  ansible.builtin.wait_for:
+    port: "{{ ics_api_port }}"
+    host: 127.0.0.1
+    delay: 3
+    timeout: 120

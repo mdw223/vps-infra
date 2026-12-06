@@ -1,0 +1,37 @@
+---
+# Public / non-secret defaults for the app VPS.
+
+ics_dir: /opt/ics
+ics_image: ghcr.io/mdw223/islamic-calendar-sync-api:latest
+ics_api_port: 3000
+ics_api_domain: api.islamiccalendarsync.com
+ics_frontend_origins: "https://www.islamiccalendarsync.com,https://islamiccalendarsync.com"
+ics_app_base_url: https://www.islamiccalendarsync.com
+ics_api_public_url: https://api.islamiccalendarsync.com
+ics_postgres_db: ics
+ics_postgres_user: ics
+ics_postgres_host_port: "127.0.0.1:5432"
+ics_github_repo: mdw223/Islamic-Calendar-Sync
+ics_github_ref: main
+ics_compose_path: compose.ghcr.yml
+ics_init_sql_path: Sql.Migrations/init.sql
+
+ezytools_dir: /opt/ezytools
+ezytools_image: ghcr.io/mdw223/ezytools-api:latest
+ezytools_api_port: 8000
+ezytools_api_domain: api.ezytools.site
+ezytools_frontend_url: https://ezytools.site
+ezytools_postgres_db: ezytools
+ezytools_postgres_user: ezytools
+ezytools_github_repo: mdw223/Commute_Calculator
+ezytools_github_ref: main
+ezytools_compose_path: compose.ghcr.yml
+
+
+certbot_email: ""  # set in secrets.yml
+ghcr_username: mdw223
+
+ufw_allowed_tcp_ports:
+  - "22"
+  - "80"
+  - "443"

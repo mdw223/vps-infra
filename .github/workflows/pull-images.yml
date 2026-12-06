@@ -1,0 +1,73 @@
+name: Pull images
+
+on:
+  schedule:
+    # Daily 06:00 UTC
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pull:
+    name: Ansible pull_images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible
+        run: pip install "ansible-core>=2.16,<2.18"
+
+      - name: Write inventory
+        env:
+          APP_HOST: ${{ secrets.APP_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          set -euo pipefail
+          test -n "${APP_HOST}"
+          test -n "${SSH_USER}"
+          mkdir -p ansible/inventory
+          cat > ansible/inventory/hosts.yml <<EOF
+          all:
+            vars:
+              ansible_user: ${SSH_USER}
+              ansible_ssh_private_key_file: /tmp/vps_ssh_key
+              ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes"
+            children:
+              app_vps:
+                hosts:
+                  app:
+                    ansible_host: ${APP_HOST}
+          EOF
+          # Strip leading spaces so Ansible YAML is valid
+          sed -i 's/^          //' ansible/inventory/hosts.yml
+
+      - name: Write SSH key
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "${SSH_KEY}"
+          printf '%s\n' "${SSH_KEY}" > /tmp/vps_ssh_key
+          chmod 600 /tmp/vps_ssh_key
+
+      - name: Export GHCR credentials for Ansible
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+        run: |
+          set -euo pipefail
+          test -n "${GHCR_TOKEN}"
+          echo "GHCR_TOKEN=${GHCR_TOKEN}" >> "$GITHUB_ENV"
+          echo "GHCR_USERNAME=${GHCR_USERNAME:-mdw223}" >> "$GITHUB_ENV"
+
+      - name: Run pull_images playbook
+        working-directory: ansible
+        run: ansible-playbook playbooks/pull_images.yml

@@ -1,0 +1,85 @@
+---
+- name: Prefer GitHub token from the environment
+  ansible.builtin.set_fact:
+    github_token: "{{ lookup('env', 'GITHUB_TOKEN') | default(github_token | default(ghcr_token | default('')), true) }}"
+  no_log: true
+
+- name: Require ezytools secrets
+  ansible.builtin.assert:
+    that:
+      - ezytools_postgres_password is defined
+      - ezytools_postgres_password | length > 0
+      - ezytools_secret_key is defined
+      - ezytools_secret_key | length > 0
+      - ezytools_encryption_key is defined
+      - ezytools_encryption_key | length > 0
+      - ghcr_username is defined
+      - ghcr_username | length > 0
+      - ghcr_token is defined
+      - ghcr_token | length > 0
+    fail_msg: >-
+      Set ezytools secrets and ghcr_token in group_vars/app_vps/secrets.yml
+      (see secrets.yml.example).
+  no_log: true
+
+- name: Create ezytools deploy directory
+  ansible.builtin.file:
+    path: "{{ ezytools_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Fetch ezytools compose.ghcr.yml from app repo
+  ansible.builtin.get_url:
+    url: >-
+      https://api.github.com/repos/{{ ezytools_github_repo }}/contents/{{ ezytools_compose_path }}?ref={{ ezytools_github_ref }}
+    dest: "{{ ezytools_dir }}/compose.yml"
+    headers:
+      Accept: application/vnd.github.raw+json
+      Authorization: "Bearer {{ github_token | default(ghcr_token) }}"
+    force: true
+    mode: "0644"
+  no_log: true
+
+- name: Write ezytools env file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ ezytools_dir }}/.env"
+    mode: "0600"
+  no_log: true
+
+- name: Log in to GHCR
+  ansible.builtin.command:
+    argv:
+      - docker
+      - login
+      - ghcr.io
+      - --username
+      - "{{ ghcr_username }}"
+      - --password-stdin
+    stdin: "{{ ghcr_token }}"
+  no_log: true
+  changed_when: true
+
+- name: Pull and start ezytools stack
+  block:
+    - name: Pull ezytools images
+      ansible.builtin.command:
+        argv: [docker, compose, pull]
+        chdir: "{{ ezytools_dir }}"
+
+    - name: Start ezytools containers
+      ansible.builtin.command:
+        argv: [docker, compose, up, -d]
+        chdir: "{{ ezytools_dir }}"
+  always:
+    - name: Log out of GHCR
+      ansible.builtin.command:
+        argv: [docker, logout, ghcr.io]
+      changed_when: false
+
+- name: Wait for ezytools API port
+  ansible.builtin.wait_for:
+    port: "{{ ezytools_api_port }}"
+    host: 127.0.0.1
+    delay: 3
+    timeout: 120

@@ -1,0 +1,19 @@
+---
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+
+- name: Reset ufw to defaults (deny incoming, allow outgoing)
+  ansible.builtin.command: ufw --force reset
+  changed_when: false
+
+- name: Allow required TCP ports
+  ansible.builtin.command: "ufw allow {{ item }}/tcp"
+  loop: "{{ ufw_allowed_tcp_ports }}"
+  changed_when: false
+
+- name: Enable ufw
+  ansible.builtin.command: ufw --force enable
+  changed_when: false

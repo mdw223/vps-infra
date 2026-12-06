@@ -1,0 +1,4 @@
+---
+certbot_domains:
+  - "{{ ics_api_domain }}"
+  - "{{ ezytools_api_domain }}"

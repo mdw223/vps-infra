@@ -1,0 +1,44 @@
+---
+# Full bring-up: Docker, UFW, nginx (HTTP), certs, nginx (HTTPS), ICS, ezytools.
+# Prerequisites:
+#   - ansible/inventory/hosts.yml
+#   - ansible/group_vars/app_vps/secrets.yml
+#   - DNS A records for api.islamiccalendarsync.com and api.ezytools.site → this host
+#   - GHCR images already published (:latest)
+#
+#   cd ansible && ansible-playbook playbooks/site.yml
+- name: Bootstrap Docker and firewall
+  hosts: app_vps
+  become: true
+  roles:
+    - docker
+    - ufw
+
+- name: Install nginx HTTP edge (ACME + proxy)
+  hosts: app_vps
+  become: true
+  roles:
+    - role: nginx_edge
+      vars:
+        nginx_ssl: false
+
+- name: Obtain TLS certificates
+  hosts: app_vps
+  become: true
+  roles:
+    - certbot
+
+- name: Switch nginx edge to HTTPS
+  hosts: app_vps
+  become: true
+  roles:
+    - role: nginx_edge
+      vars:
+        nginx_ssl: true
+
+- name: Deploy ICS and ezytools stacks
+  hosts: app_vps
+  become: true
+  roles:
+    - ics
+    - ezytools

@@ -1,0 +1,9 @@
+---
+ics_dir: /opt/ics
+ics_image: ghcr.io/mdw223/islamic-calendar-sync-api:latest
+ics_api_port: 3000
+ics_cookie_domain: ".islamiccalendarsync.com"
+ics_github_repo: mdw223/Islamic-Calendar-Sync
+ics_github_ref: main
+ics_compose_path: compose.ghcr.yml
+ics_init_sql_path: Sql.Migrations/init.sql

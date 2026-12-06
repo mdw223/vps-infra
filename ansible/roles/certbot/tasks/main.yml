@@ -1,0 +1,49 @@
+---
+- name: Require certbot_email
+  ansible.builtin.assert:
+    that:
+      - certbot_email is defined
+      - certbot_email | length > 0
+      - "'@' in certbot_email"
+    fail_msg: Set certbot_email in group_vars/app_vps/secrets.yml
+
+- name: Install certbot and nginx plugin
+  ansible.builtin.apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+    update_cache: true
+
+- name: Ensure Let's Encrypt options snippet exists
+  ansible.builtin.copy:
+    dest: /etc/letsencrypt/options-ssl-nginx.conf
+    mode: "0644"
+    content: |
+      ssl_session_cache shared:le_nginx_SSL:10m;
+      ssl_session_timeout 1440m;
+      ssl_session_tickets off;
+      ssl_protocols TLSv1.2 TLSv1.3;
+      ssl_prefer_server_ciphers off;
+      ssl_ciphers "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384";
+    force: false
+
+- name: Obtain or renew certificates (webroot)
+  ansible.builtin.command:
+    argv:
+      - certbot
+      - certonly
+      - --webroot
+      - -w
+      - /var/www/certbot
+      - --non-interactive
+      - --agree-tos
+      - -m
+      - "{{ certbot_email }}"
+      - -d
+      - "{{ item }}"
+      - --keep-until-expiring
+  loop: "{{ certbot_domains }}"
+  register: certbot_result
+  changed_when: true
+

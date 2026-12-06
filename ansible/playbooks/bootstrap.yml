@@ -1,0 +1,9 @@
+---
+# Install Docker and open firewall ports on the app VPS.
+#   cd ansible && ansible-playbook playbooks/bootstrap.yml
+- name: Bootstrap app VPS
+  hosts: app_vps
+  become: true
+  roles:
+    - docker
+    - ufw

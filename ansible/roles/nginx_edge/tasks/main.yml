@@ -1,0 +1,61 @@
+---
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Create ACME webroot
+  ansible.builtin.file:
+    path: /var/www/certbot
+    state: directory
+    mode: "0755"
+
+- name: Remove default nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Deploy ICS API nginx site
+  ansible.builtin.template:
+    src: ics.conf.j2
+    dest: "/etc/nginx/sites-available/{{ ics_api_domain }}"
+    mode: "0644"
+  vars:
+    site:
+      domain: "{{ ics_api_domain }}"
+      upstream: "127.0.0.1:{{ ics_api_port }}"
+      kind: ics
+
+- name: Enable ICS API nginx site
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ ics_api_domain }}"
+    dest: "/etc/nginx/sites-enabled/{{ ics_api_domain }}"
+    state: link
+
+- name: Deploy ezytools API nginx site
+  ansible.builtin.template:
+    src: ezytools.conf.j2
+    dest: "/etc/nginx/sites-available/{{ ezytools_api_domain }}"
+    mode: "0644"
+  vars:
+    site:
+      domain: "{{ ezytools_api_domain }}"
+      upstream: "127.0.0.1:{{ ezytools_api_port }}"
+      kind: ezytools
+
+- name: Enable ezytools API nginx site
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ ezytools_api_domain }}"
+    dest: "/etc/nginx/sites-enabled/{{ ezytools_api_domain }}"
+    state: link
+
+- name: Test nginx config
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Enable and reload nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+    enabled: true

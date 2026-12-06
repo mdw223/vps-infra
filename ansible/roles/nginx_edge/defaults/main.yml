@@ -1,0 +1,8 @@
+---
+nginx_sites:
+  - domain: "{{ ics_api_domain }}"
+    upstream: "127.0.0.1:{{ ics_api_port }}"
+    kind: ics
+  - domain: "{{ ezytools_api_domain }}"
+    upstream: "127.0.0.1:{{ ezytools_api_port }}"
+    kind: ezytools
