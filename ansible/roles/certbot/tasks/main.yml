@@ -5,7 +5,7 @@
       - certbot_email is defined
       - certbot_email | length > 0
       - "'@' in certbot_email"
-    fail_msg: Set certbot_email in group_vars/app_vps/secrets.yml
+    fail_msg: Set certbot_email in inventory/group_vars/app_vps/secrets.yml
 
 - name: Install certbot and nginx plugin
   ansible.builtin.apt:

@@ -17,14 +17,26 @@ Modeled on the deploy pattern from [devops-project](https://github.com/mdw223/de
 ```text
 ansible/
   inventory/hosts.yml.example
-  group_vars/app_vps/public.yml
-  group_vars/app_vps/secrets.yml.example
+  inventory/group_vars/app_vps/public.yml
+  inventory/group_vars/app_vps/secrets.yml.example
   playbooks/bootstrap.yml      # docker + ufw
   playbooks/site.yml           # full bring-up
   playbooks/pull_images.yml    # daily / manual image pull
   roles/docker ufw nginx_edge certbot ics ezytools
 .github/workflows/pull-images.yml
 ```
+
+## Config: secrets vs public vs env templates
+
+`.env` on the VPS is rendered from `roles/*/templates/env.j2`. Values come from three places:
+
+| Source | File | Holds |
+|--------|------|--------|
+| Secrets | [`inventory/group_vars/app_vps/secrets.yml`](ansible/inventory/group_vars/app_vps/secrets.yml.example) (gitignored; copy from `.example`) | Passwords, PATs, OAuth client secrets, encryption keys, `certbot_email` |
+| Public | [`inventory/group_vars/app_vps/public.yml`](ansible/inventory/group_vars/app_vps/public.yml) | Domains, image names, frontend URLs, DB names, host ports |
+| Template defaults | `roles/ics/templates/env.j2`, `roles/ezytools/templates/env.j2` | Stable app settings (Redis port, JWT expiry, rate limits, SMTP port) and URLs derived from public vars (e.g. Google callback from `*_api_domain`) |
+
+Put credentials in secrets, deploy identity in public, leave knobs you rarely change in the templates.
 
 ## One-time setup
 
@@ -39,7 +51,7 @@ cd ansible
 cp inventory/hosts.yml.example inventory/hosts.yml
 # edit ansible_user / ansible_ssh_private_key_file if needed
 
-cp group_vars/app_vps/secrets.yml.example group_vars/app_vps/secrets.yml
+cp inventory/group_vars/app_vps/secrets.yml.example inventory/group_vars/app_vps/secrets.yml
 # fill secrets (Postgres passwords, JWT/API secrets, OAuth, ghcr_token, certbot_email)
 
 ansible-playbook playbooks/site.yml
@@ -48,7 +60,7 @@ ansible-playbook playbooks/site.yml
 `site.yml` installs Docker and UFW (22/80/443), places HTTP nginx sites, obtains Let's Encrypt certs, switches nginx to HTTPS, then:
 
 1. Fetches each app’s **`compose.ghcr.yml`** from GitHub into `/opt/ics/compose.yml` and `/opt/ezytools/compose.yml` (single source of truth in the app repos)
-2. Writes `.env` from Ansible secrets
+2. Writes `.env` from `env.j2` (public.yml + secrets.yml + template defaults; see [Config](#config-secrets-vs-public-vs-env-templates))
 3. Pulls GHCR images and starts the stacks
 
 Compose files are **not** duplicated in this repo. Edit them in:

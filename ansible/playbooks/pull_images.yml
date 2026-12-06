@@ -4,7 +4,7 @@
 #
 #   cd ansible && ansible-playbook playbooks/pull_images.yml
 #
-# ghcr_token may come from group_vars/app_vps/secrets.yml or GHCR_TOKEN in the env.
+# ghcr_token may come from inventory/group_vars/app_vps/secrets.yml or GHCR_TOKEN in the env.
 - name: Pull updated app images
   hosts: app_vps
   become: true

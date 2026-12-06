@@ -2,7 +2,7 @@
 # Full bring-up: Docker, UFW, nginx (HTTP), certs, nginx (HTTPS), ICS, ezytools.
 # Prerequisites:
 #   - ansible/inventory/hosts.yml
-#   - ansible/group_vars/app_vps/secrets.yml
+#   - ansible/inventory/group_vars/app_vps/secrets.yml
 #   - DNS A records for api.islamiccalendarsync.com and api.ezytools.site → this host
 #   - GHCR images already published (:latest)
 #

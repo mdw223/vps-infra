@@ -18,7 +18,7 @@
       - ghcr_token is defined
       - ghcr_token | length > 0
     fail_msg: >-
-      Set ezytools secrets and ghcr_token in group_vars/app_vps/secrets.yml
+      Set ezytools secrets and ghcr_token in inventory/group_vars/app_vps/secrets.yml
       (see secrets.yml.example).
   no_log: true
 

@@ -1,5 +1,7 @@
 ---
 # Public / non-secret defaults for the app VPS.
+# Credentials live in secrets.yml (see secrets.yml.example).
+# Full split (secrets vs public vs env.j2 defaults): README → Config: secrets vs public vs env templates
 
 ics_dir: /opt/ics
 ics_image: ghcr.io/mdw223/islamic-calendar-sync-api:latest
