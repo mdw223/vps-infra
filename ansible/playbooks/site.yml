@@ -1,10 +1,11 @@
 ---
-# Full bring-up: Docker, UFW, nginx (HTTP), certs, nginx (HTTPS), ICS, ezytools.
+# Full bring-up: Docker, UFW, nginx (HTTP), certs, nginx (HTTPS), ICS, ezytools, Beszel.
 # Prerequisites:
 #   - ansible/inventory/hosts.yml
 #   - ansible/inventory/group_vars/app_vps/secrets.yml
-#   - DNS A records for api.islamiccalendarsync.com and api.ezytools.site → this host
-#   - GHCR images already published (:latest)
+#   - DNS A records for api.islamiccalendarsync.com, api.ezytools.site,
+#     and resources.ezytools.site → this host
+#   - GHCR images already published (:latest) for ICS / ezytools
 #
 #   cd ansible && ansible-playbook playbooks/site.yml
 - name: Bootstrap Docker and firewall
@@ -36,9 +37,10 @@
       vars:
         nginx_ssl: true
 
-- name: Deploy ICS and ezytools stacks
+- name: Deploy ICS, ezytools, and Beszel stacks
   hosts: app_vps
   become: true
   roles:
     - ics
     - ezytools
+    - beszel

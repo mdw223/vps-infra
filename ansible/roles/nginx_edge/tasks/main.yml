@@ -50,6 +50,23 @@
     dest: "/etc/nginx/sites-enabled/{{ ezytools_api_domain }}"
     state: link
 
+- name: Deploy Beszel nginx site
+  ansible.builtin.template:
+    src: beszel.conf.j2
+    dest: "/etc/nginx/sites-available/{{ beszel_domain }}"
+    mode: "0644"
+  vars:
+    site:
+      domain: "{{ beszel_domain }}"
+      upstream: "127.0.0.1:{{ beszel_port }}"
+      kind: beszel
+
+- name: Enable Beszel nginx site
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ beszel_domain }}"
+    dest: "/etc/nginx/sites-enabled/{{ beszel_domain }}"
+    state: link
+
 - name: Test nginx config
   ansible.builtin.command: nginx -t
   changed_when: false

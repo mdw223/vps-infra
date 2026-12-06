@@ -1,5 +1,5 @@
 ---
-# Refresh compose.ghcr.yml from app repos, pull images, recreate containers.
+# Refresh compose.ghcr.yml from app repos, pull ICS/ezytools/Beszel images, recreate.
 # Does not rewrite .env or nginx. Requires stacks bootstrapped via site.yml.
 #
 #   cd ansible && ansible-playbook playbooks/pull_images.yml
@@ -30,6 +30,7 @@
       loop:
         - "{{ ics_dir }}"
         - "{{ ezytools_dir }}"
+        - "{{ beszel_dir }}"
       register: dir_stats
 
     - name: Fail if a stack was never bootstrapped
@@ -103,3 +104,23 @@
           ansible.builtin.command:
             argv: [docker, logout, ghcr.io]
           changed_when: false
+
+    - name: Detect whether Beszel agent pairing secrets are set
+      ansible.builtin.set_fact:
+        beszel_agent_ready: "{{ (beszel_agent_token | default('') | length > 0) and (beszel_agent_key | default('') | length > 0) }}"
+
+    - name: Pull Beszel images
+      ansible.builtin.command:
+        argv: [docker, compose, --profile, agent, pull]
+        chdir: "{{ beszel_dir }}"
+
+    - name: Recreate Beszel hub
+      ansible.builtin.command:
+        argv: [docker, compose, up, -d]
+        chdir: "{{ beszel_dir }}"
+
+    - name: Recreate Beszel agent
+      ansible.builtin.command:
+        argv: [docker, compose, --profile, agent, up, -d]
+        chdir: "{{ beszel_dir }}"
+      when: beszel_agent_ready | bool

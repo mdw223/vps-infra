@@ -6,3 +6,6 @@ nginx_sites:
   - domain: "{{ ezytools_api_domain }}"
     upstream: "127.0.0.1:{{ ezytools_api_port }}"
     kind: ezytools
+  - domain: "{{ beszel_domain }}"
+    upstream: "127.0.0.1:{{ beszel_port }}"
+    kind: beszel

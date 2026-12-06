@@ -29,6 +29,11 @@ ezytools_github_repo: mdw223/Commute_Calculator
 ezytools_github_ref: main
 ezytools_compose_path: compose.ghcr.yml
 
+beszel_dir: /opt/beszel
+beszel_port: 8090
+beszel_domain: resources.ezytools.site
+beszel_image: henrygd/beszel:latest
+beszel_agent_image: henrygd/beszel-agent:latest
 
 certbot_email: ""  # set in secrets.yml
 ghcr_username: mdw223

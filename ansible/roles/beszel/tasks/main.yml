@@ -1,0 +1,47 @@
+---
+- name: Create beszel deploy directory
+  ansible.builtin.file:
+    path: "{{ beszel_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Write beszel compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ beszel_dir }}/compose.yml"
+    mode: "0644"
+
+- name: Detect whether agent pairing secrets are set
+  ansible.builtin.set_fact:
+    beszel_agent_ready: "{{ (beszel_agent_token | default('') | length > 0) and (beszel_agent_key | default('') | length > 0) }}"
+
+- name: Write beszel agent env file
+  ansible.builtin.template:
+    src: beszel-agent.env.j2
+    dest: "{{ beszel_dir }}/beszel-agent.env"
+    mode: "0600"
+  when: beszel_agent_ready | bool
+  no_log: true
+
+- name: Pull beszel images
+  ansible.builtin.command:
+    argv: [docker, compose, --profile, agent, pull]
+    chdir: "{{ beszel_dir }}"
+
+- name: Start beszel hub
+  ansible.builtin.command:
+    argv: [docker, compose, up, -d]
+    chdir: "{{ beszel_dir }}"
+
+- name: Start beszel agent
+  ansible.builtin.command:
+    argv: [docker, compose, --profile, agent, up, -d]
+    chdir: "{{ beszel_dir }}"
+  when: beszel_agent_ready | bool
+
+- name: Wait for beszel hub port
+  ansible.builtin.wait_for:
+    port: "{{ beszel_port }}"
+    host: 127.0.0.1
+    delay: 3
+    timeout: 120

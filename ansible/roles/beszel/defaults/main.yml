@@ -1,0 +1,6 @@
+---
+beszel_dir: /opt/beszel
+beszel_port: 8090
+beszel_domain: resources.ezytools.site
+beszel_image: henrygd/beszel:latest
+beszel_agent_image: henrygd/beszel-agent:latest

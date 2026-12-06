@@ -1,0 +1,29 @@
+services:
+  beszel:
+    image: {{ beszel_image }}
+    container_name: beszel
+    restart: unless-stopped
+    environment:
+      APP_URL: https://{{ beszel_domain }}
+    ports:
+      - "127.0.0.1:{{ beszel_port }}:8090"
+    volumes:
+      - beszel_data:/beszel_data
+
+  beszel_agent:
+    image: {{ beszel_agent_image }}
+    container_name: beszel_agent
+    restart: unless-stopped
+    profiles: ["agent"]
+    network_mode: host
+    env_file:
+      - beszel-agent.env
+    volumes:
+      - beszel_agent_data:/var/lib/beszel-agent
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      HUB_URL: http://127.0.0.1:{{ beszel_port }}
+
+volumes:
+  beszel_data:
+  beszel_agent_data:
