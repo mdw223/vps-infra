@@ -6,8 +6,6 @@ uptime_kuma_dir: /opt/uptime-kuma
 uptime_kuma_port: 3002
 uptime_kuma_domain: monitor.ezytools.site
 uptime_kuma_image: louislam/uptime-kuma:2
-# Legacy path on this host; role migrates kuma_data into uptime_kuma_dir once.
-uptime_kuma_legacy_dir: /root/monitoring
 
 syncthing_user: syncthing
 syncthing_service: syncthing@syncthing

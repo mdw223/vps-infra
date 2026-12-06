@@ -5,37 +5,6 @@
     state: directory
     mode: "0755"
 
-- name: Check for legacy kuma data
-  ansible.builtin.stat:
-    path: "{{ uptime_kuma_legacy_dir }}/kuma_data"
-  register: uptime_kuma_legacy_data
-
-- name: Check for new kuma data
-  ansible.builtin.stat:
-    path: "{{ uptime_kuma_dir }}/kuma_data"
-  register: uptime_kuma_new_data
-
-- name: Migrate kuma data from legacy path
-  when:
-    - uptime_kuma_legacy_data.stat.exists
-    - not uptime_kuma_new_data.stat.exists
-  block:
-    - name: Stop legacy uptime kuma compose project
-      ansible.builtin.command:
-        argv: [docker, compose, down]
-        chdir: "{{ uptime_kuma_legacy_dir }}"
-      register: uptime_kuma_legacy_down
-      changed_when: true
-      failed_when: false
-
-    - name: Move legacy kuma_data into deploy directory
-      ansible.builtin.command:
-        argv:
-          - mv
-          - "{{ uptime_kuma_legacy_dir }}/kuma_data"
-          - "{{ uptime_kuma_dir }}/kuma_data"
-      changed_when: true
-
 - name: Ensure kuma_data directory exists
   ansible.builtin.file:
     path: "{{ uptime_kuma_dir }}/kuma_data"

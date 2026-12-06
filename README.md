@@ -97,7 +97,7 @@ ansible-playbook playbooks/ops.yml
 
 `ops.yml` installs Docker and UFW (22/80/443 + Syncthing `22000` tcp/udp), nginx + cert for `monitor.ezytools.site`, then:
 
-1. Deploys Uptime Kuma to `/opt/uptime-kuma` (migrates `kuma_data` from `/root/monitoring` once if present)
+1. Deploys Uptime Kuma to `/opt/uptime-kuma`
 2. Ensures the Syncthing apt package and `syncthing@syncthing` are running with GUI on `127.0.0.1:8384` only
 
 ## Manual image pull
