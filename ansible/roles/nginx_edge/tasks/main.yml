@@ -16,56 +16,32 @@
     path: /etc/nginx/sites-enabled/default
     state: absent
 
-- name: Deploy ICS API nginx site
+- name: Require nginx_sites
+  ansible.builtin.assert:
+    that:
+      - nginx_sites is defined
+      - nginx_sites | length > 0
+    fail_msg: Set nginx_sites in group_vars (domain, upstream, kind).
+
+- name: Deploy nginx sites
   ansible.builtin.template:
-    src: ics.conf.j2
-    dest: "/etc/nginx/sites-available/{{ ics_api_domain }}"
+    src: "{{ item.kind }}.conf.j2"
+    dest: "/etc/nginx/sites-available/{{ item.domain }}"
     mode: "0644"
+  loop: "{{ nginx_sites }}"
+  loop_control:
+    label: "{{ item.domain }}"
   vars:
-    site:
-      domain: "{{ ics_api_domain }}"
-      upstream: "127.0.0.1:{{ ics_api_port }}"
-      kind: ics
+    site: "{{ item }}"
 
-- name: Enable ICS API nginx site
+- name: Enable nginx sites
   ansible.builtin.file:
-    src: "/etc/nginx/sites-available/{{ ics_api_domain }}"
-    dest: "/etc/nginx/sites-enabled/{{ ics_api_domain }}"
+    src: "/etc/nginx/sites-available/{{ item.domain }}"
+    dest: "/etc/nginx/sites-enabled/{{ item.domain }}"
     state: link
-
-- name: Deploy ezytools API nginx site
-  ansible.builtin.template:
-    src: ezytools.conf.j2
-    dest: "/etc/nginx/sites-available/{{ ezytools_api_domain }}"
-    mode: "0644"
-  vars:
-    site:
-      domain: "{{ ezytools_api_domain }}"
-      upstream: "127.0.0.1:{{ ezytools_api_port }}"
-      kind: ezytools
-
-- name: Enable ezytools API nginx site
-  ansible.builtin.file:
-    src: "/etc/nginx/sites-available/{{ ezytools_api_domain }}"
-    dest: "/etc/nginx/sites-enabled/{{ ezytools_api_domain }}"
-    state: link
-
-- name: Deploy Beszel nginx site
-  ansible.builtin.template:
-    src: beszel.conf.j2
-    dest: "/etc/nginx/sites-available/{{ beszel_domain }}"
-    mode: "0644"
-  vars:
-    site:
-      domain: "{{ beszel_domain }}"
-      upstream: "127.0.0.1:{{ beszel_port }}"
-      kind: beszel
-
-- name: Enable Beszel nginx site
-  ansible.builtin.file:
-    src: "/etc/nginx/sites-available/{{ beszel_domain }}"
-    dest: "/etc/nginx/sites-enabled/{{ beszel_domain }}"
-    state: link
+  loop: "{{ nginx_sites }}"
+  loop_control:
+    label: "{{ item.domain }}"
 
 - name: Test nginx config
   ansible.builtin.command: nginx -t

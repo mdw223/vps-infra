@@ -1,0 +1,14 @@
+# Ops VPS: Uptime Kuma
+# Host nginx: {{ uptime_kuma_domain }} → 127.0.0.1:{{ uptime_kuma_port }}
+
+services:
+  uptime-kuma:
+    image: {{ uptime_kuma_image }}
+    container_name: uptime_kuma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:{{ uptime_kuma_port }}:3001"
+    volumes:
+      - ./kuma_data:/app/data
+    environment:
+      - UPTIME_KUMA_PORT=3001

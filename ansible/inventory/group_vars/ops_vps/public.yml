@@ -1,0 +1,32 @@
+---
+# Public / non-secret defaults for the ops VPS (Uptime Kuma + Syncthing).
+# Credentials live in secrets.yml (see secrets.yml.example).
+
+uptime_kuma_dir: /opt/uptime-kuma
+uptime_kuma_port: 3002
+uptime_kuma_domain: monitor.ezytools.site
+uptime_kuma_image: louislam/uptime-kuma:2
+# Legacy path on this host; role migrates kuma_data into uptime_kuma_dir once.
+uptime_kuma_legacy_dir: /root/monitoring
+
+syncthing_user: syncthing
+syncthing_service: syncthing@syncthing
+
+certbot_email: ""  # set in secrets.yml
+
+ufw_allowed_tcp_ports:
+  - "22"
+  - "80"
+  - "443"
+  - "22000"
+
+ufw_allowed_udp_ports:
+  - "22000"
+
+nginx_sites:
+  - domain: "{{ uptime_kuma_domain }}"
+    upstream: "127.0.0.1:{{ uptime_kuma_port }}"
+    kind: uptime_kuma
+
+certbot_domains:
+  - "{{ uptime_kuma_domain }}"

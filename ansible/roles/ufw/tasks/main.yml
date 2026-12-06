@@ -14,6 +14,11 @@
   loop: "{{ ufw_allowed_tcp_ports }}"
   changed_when: false
 
+- name: Allow required UDP ports
+  ansible.builtin.command: "ufw allow {{ item }}/udp"
+  loop: "{{ ufw_allowed_udp_ports | default([]) }}"
+  changed_when: false
+
 - name: Enable ufw
   ansible.builtin.command: ufw --force enable
   changed_when: false

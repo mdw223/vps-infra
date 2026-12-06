@@ -1,0 +1,36 @@
+---
+- name: Install syncthing
+  ansible.builtin.apt:
+    name: syncthing
+    state: present
+    update_cache: true
+
+- name: Ensure syncthing system user exists
+  ansible.builtin.user:
+    name: "{{ syncthing_user }}"
+    system: true
+    home: /var/lib/syncthing
+    create_home: true
+    shell: /usr/sbin/nologin
+
+- name: Enable and start syncthing service
+  ansible.builtin.service:
+    name: "{{ syncthing_service }}"
+    state: started
+    enabled: true
+
+- name: Check listening TCP sockets
+  ansible.builtin.command:
+    argv: [ss, -ltn]
+  register: syncthing_listen
+  changed_when: false
+
+- name: Require syncthing GUI on 127.0.0.1 only
+  ansible.builtin.assert:
+    that:
+      - syncthing_listen.stdout is search('127\\.0\\.0\\.1:8384')
+      - syncthing_listen.stdout is not search('0\\.0\\.0\\.0:8384')
+      - syncthing_listen.stdout is not search('\\*:8384')
+    fail_msg: >-
+      Syncthing GUI must listen on 127.0.0.1:8384 only
+      (no public nginx or UFW for 8384).

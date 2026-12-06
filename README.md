@@ -1,17 +1,22 @@
 # vps-infra
 
-Ansible for the app VPS: ICS API + Redis + Postgres, a single ezytools API + Postgres, and Beszel (host metrics). Host nginx terminates TLS. Frontends stay on Vercel.
+Ansible for two Contabo hosts:
+
+- **App VPS** — ICS API + Redis + Postgres, ezytools API + Postgres, Beszel hub/agent. Host nginx terminates TLS. Frontends stay on Vercel.
+- **Ops VPS** — Uptime Kuma (`monitor.ezytools.site`) and Syncthing (GUI on localhost only; sync on `22000`).
 
 Modeled on the deploy pattern from [devops-project](https://github.com/mdw223/devops-project) (GHCR image + Ansible compose pull/up). Postman / e2e / rollback are out of scope here.
 
 ## Host map
 
-| Hostname | Upstream | Notes |
-|----------|----------|-------|
-| `api.islamiccalendarsync.com` | `127.0.0.1:3000` | ICS API (`/api` → container) |
-| `api.ezytools.site` | `127.0.0.1:8000` | ezytools API |
-| `resources.ezytools.site` | `127.0.0.1:8090` | Beszel hub (`henrygd/beszel`); agent needs `beszel_agent_token` / `beszel_agent_key` after UI pairing |
-| ICS frontend / `ezytools.site` | Vercel | Not served from this VPS |
+| Hostname | Host | Upstream | Notes |
+|----------|------|----------|-------|
+| `api.islamiccalendarsync.com` | app VPS | `127.0.0.1:3000` | ICS API (`/api` → container) |
+| `api.ezytools.site` | app VPS | `127.0.0.1:8000` | ezytools API |
+| `resources.ezytools.site` | app VPS | `127.0.0.1:8090` | Beszel hub (`henrygd/beszel`); agent needs `beszel_agent_token` / `beszel_agent_key` after UI pairing |
+| `monitor.ezytools.site` | ops VPS | `127.0.0.1:3002` | Uptime Kuma |
+| ICS frontend / `ezytools.site` | Vercel | — | Not served from these VPS hosts |
+| Syncthing GUI | ops VPS | `127.0.0.1:8384` | Localhost only (SSH tunnel); peers use TCP/UDP `22000` |
 
 ## Layout
 
@@ -20,16 +25,19 @@ ansible/
   inventory/hosts.yml.example
   inventory/group_vars/app_vps/public.yml
   inventory/group_vars/app_vps/secrets.yml.example
-  playbooks/bootstrap.yml      # docker + ufw
-  playbooks/site.yml           # full bring-up
-  playbooks/pull_images.yml    # daily / manual image pull
-  roles/docker ufw nginx_edge certbot ics ezytools beszel
+  inventory/group_vars/ops_vps/public.yml
+  inventory/group_vars/ops_vps/secrets.yml.example
+  playbooks/bootstrap.yml      # docker + ufw (app_vps)
+  playbooks/site.yml           # full app bring-up
+  playbooks/ops.yml            # full ops bring-up (Kuma + Syncthing)
+  playbooks/pull_images.yml    # daily / manual image pull (app stacks)
+  roles/docker ufw nginx_edge certbot ics ezytools beszel uptime_kuma syncthing
 .github/workflows/pull-images.yml
 ```
 
 ## Config: secrets vs public vs env templates
 
-`.env` on the VPS is rendered from `roles/*/templates/env.j2`. Values come from three places:
+`.env` on the app VPS is rendered from `roles/*/templates/env.j2`. Values come from three places:
 
 | Source | File | Holds |
 |--------|------|--------|
@@ -37,9 +45,11 @@ ansible/
 | Public | [`inventory/group_vars/app_vps/public.yml`](ansible/inventory/group_vars/app_vps/public.yml) | Domains, image names, frontend URLs, DB names, host ports |
 | Template defaults | `roles/ics/templates/env.j2`, `roles/ezytools/templates/env.j2` | Stable app settings (Redis port, JWT expiry, rate limits, SMTP port) and URLs derived from public vars (e.g. Google callback from `*_api_domain`) |
 
+Ops VPS only needs [`ops_vps/secrets.yml`](ansible/inventory/group_vars/ops_vps/secrets.yml.example) (`certbot_email`) plus [`ops_vps/public.yml`](ansible/inventory/group_vars/ops_vps/public.yml).
+
 Put credentials in secrets, deploy identity in public, leave knobs you rarely change in the templates.
 
-## One-time setup
+## One-time setup (app VPS)
 
 1. DNS: A records for `api.islamiccalendarsync.com`, `api.ezytools.site`, and `resources.ezytools.site` → your app VPS. Point `ezytools.site` (and the ICS frontend domain) at Vercel.
 2. Publish API images to GHCR (see app repos):  
@@ -50,7 +60,7 @@ Put credentials in secrets, deploy identity in public, leave knobs you rarely ch
 ```bash
 cd ansible
 cp inventory/hosts.yml.example inventory/hosts.yml
-# edit ansible_user / ansible_ssh_private_key_file if needed
+# edit ansible_user / ansible_ssh_private_key_file / host IPs if needed
 
 cp inventory/group_vars/app_vps/secrets.yml.example inventory/group_vars/app_vps/secrets.yml
 # fill secrets (Postgres passwords, JWT/API secrets, OAuth, ghcr_token, certbot_email)
@@ -72,6 +82,24 @@ App compose files are **not** duplicated in this repo. Edit them in:
 
 `ghcr_token` needs `read:packages` and `contents:read` (private Commute_Calculator).
 
+## One-time setup (ops VPS)
+
+1. DNS: A record for `monitor.ezytools.site` → the ops VPS.
+2. On your laptop:
+
+```bash
+cd ansible
+cp inventory/group_vars/ops_vps/secrets.yml.example inventory/group_vars/ops_vps/secrets.yml
+# set certbot_email
+
+ansible-playbook playbooks/ops.yml
+```
+
+`ops.yml` installs Docker and UFW (22/80/443 + Syncthing `22000` tcp/udp), nginx + cert for `monitor.ezytools.site`, then:
+
+1. Deploys Uptime Kuma to `/opt/uptime-kuma` (migrates `kuma_data` from `/root/monitoring` once if present)
+2. Ensures the Syncthing apt package and `syncthing@syncthing` are running with GUI on `127.0.0.1:8384` only
+
 ## Manual image pull
 
 ```bash
@@ -79,7 +107,7 @@ cd ansible
 ansible-playbook playbooks/pull_images.yml
 ```
 
-Re-fetches each app’s `compose.ghcr.yml`, logs into GHCR, then `docker compose pull` + `up -d` for ICS/ezytools, and pulls/recreates Beszel from `/opt/beszel`. Does not rewrite `.env` or nginx.
+Re-fetches each app’s `compose.ghcr.yml`, logs into GHCR, then `docker compose pull` + `up -d` for ICS/ezytools, and pulls/recreates Beszel from `/opt/beszel`. Does not rewrite `.env` or nginx. Ops VPS / Uptime Kuma are out of scope for this playbook.
 
 ## Daily GitHub Actions pull
 
@@ -106,3 +134,4 @@ Repository secrets:
 - `docker compose down` is not used with `-v`, so Postgres volumes persist across pulls.
 - Inventory and `secrets.yml` are gitignored — never commit them.
 - Beszel: create the admin user in the hub UI, Add System, then put the agent `TOKEN` and hub public `KEY` in `secrets.yml` and re-run the `beszel` role (or full `site.yml`) so the agent profile starts.
+- Syncthing: manage folders/devices in the GUI (SSH tunnel to `127.0.0.1:8384`); Ansible does not rewrite `config.xml`.
