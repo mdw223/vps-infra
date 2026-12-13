@@ -41,7 +41,7 @@ ansible/
 
 | Source | File | Holds |
 |--------|------|--------|
-| Secrets | [`inventory/group_vars/app_vps/secrets.yml`](ansible/inventory/group_vars/app_vps/secrets.yml.example) (gitignored; copy from `.example`) | Passwords, PATs, OAuth client secrets, encryption keys, `certbot_email`, optional Beszel agent `TOKEN`/`KEY` |
+| Secrets | [`inventory/group_vars/app_vps/secrets.yml`](ansible/inventory/group_vars/app_vps/secrets.yml.example) (gitignored; copy from `.example`) | Passwords, PATs, OAuth client secrets, encryption keys, `ezytools_admin_emails` → `ADMIN_EMAILS`, `certbot_email`, optional Beszel agent `TOKEN`/`KEY` |
 | Public | [`inventory/group_vars/app_vps/public.yml`](ansible/inventory/group_vars/app_vps/public.yml) | Domains, image names, frontend URLs, DB names, host ports |
 | Template defaults | `roles/ics/templates/env.j2`, `roles/ezytools/templates/env.j2` | Stable app settings (Redis port, JWT expiry, rate limits, SMTP port) and URLs derived from public vars (e.g. Google callback from `*_api_domain`) |
 
@@ -126,7 +126,7 @@ Repository secrets:
 ## App repos
 
 - **Islamic-Calendar-Sync** — CI builds/pushes the API image; frontend on Vercel with `VITE_API_BASE_URL=https://api.islamiccalendarsync.com/api`.
-- **Commute_Calculator** — CI builds/pushes `ezytools-api`; frontend on Vercel at `https://ezytools.site` with CORS/`FRONTEND_URL` matching that origin. Consolidate to one backend in that repo; this Ansible stack expects a single API image.
+- **Commute_Calculator** — CI builds/pushes `ezytools-api`; frontend on Vercel at `https://ezytools.site` with CORS/`FRONTEND_URL` matching that origin. Consolidate to one backend in that repo; this Ansible stack expects a single API image. Set `ezytools_admin_emails` in secrets so `ADMIN_EMAILS` is written to `/opt/ezytools/.env` (admin bootstrap on Google login; required for admin/YouTube admin routes).
 
 ## Notes
 
