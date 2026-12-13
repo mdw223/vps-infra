@@ -126,7 +126,7 @@ Repository secrets:
 ## App repos
 
 - **Islamic-Calendar-Sync** — CI builds/pushes the API image; frontend on Vercel with `VITE_API_BASE_URL=https://api.islamiccalendarsync.com/api`.
-- **Commute_Calculator** — CI builds/pushes `ezytools-api`; frontend on Vercel at `https://ezytools.site` with CORS/`FRONTEND_URL` matching that origin. Consolidate to one backend in that repo; this Ansible stack expects a single API image. Set `ezytools_admin_emails` in secrets so `ADMIN_EMAILS` is written to `/opt/ezytools/.env` (admin bootstrap on Google login; required for admin/YouTube admin routes).
+- **Commute_Calculator** — CI builds/pushes `ezytools-api`; frontend on Vercel (`https://www.ezytools.site` / `https://ezytools.site`). Set `ezytools_cors_origins` and `ezytools_frontend_url` in `public.yml` so API `CORS_ORIGINS` / `FRONTEND_URL` match how users reach the site. Consolidate to one backend in that repo; this Ansible stack expects a single API image. Set `ezytools_admin_emails` in secrets so `ADMIN_EMAILS` is written to `/opt/ezytools/.env` (admin bootstrap on Google login; required for admin/YouTube admin routes).
 
 ## Notes
 

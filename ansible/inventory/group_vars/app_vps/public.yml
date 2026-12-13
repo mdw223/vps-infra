@@ -22,7 +22,8 @@ ezytools_dir: /opt/ezytools
 ezytools_image: ghcr.io/mdw223/ezytools-api:latest
 ezytools_api_port: 8000
 ezytools_api_domain: api.ezytools.site
-ezytools_frontend_url: https://ezytools.site
+ezytools_frontend_url: https://www.ezytools.site
+ezytools_cors_origins: "https://www.ezytools.site,https://ezytools.site"
 ezytools_postgres_db: ezytools
 ezytools_postgres_user: ezytools
 ezytools_github_repo: mdw223/Commute_Calculator
