@@ -34,6 +34,8 @@ jobs:
           test -n "${APP_HOST}"
           test -n "${SSH_USER}"
           mkdir -p ansible/inventory
+          # Actions already dedents the run block; do not sed-strip spaces —
+          # that only matched ansible_host (10 spaces) and broke the inventory.
           cat > ansible/inventory/hosts.yml <<EOF
           all:
             vars:
@@ -46,8 +48,7 @@ jobs:
                   app:
                     ansible_host: ${APP_HOST}
           EOF
-          # Strip leading spaces so Ansible YAML is valid
-          sed -i 's/^          //' ansible/inventory/hosts.yml
+          ansible-inventory -i ansible/inventory/hosts.yml --host app | grep -q ansible_host
 
       - name: Write SSH key
         env:
