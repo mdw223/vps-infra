@@ -2,7 +2,7 @@
 
 Ansible for two Contabo hosts:
 
-- **App VPS** — ICS API + Redis + Postgres, ezytools API + Postgres, Beszel hub/agent. Host nginx terminates TLS. Frontends stay on Vercel.
+- **App VPS** — ICS API + Redis + Postgres, Beszel hub/agent. Host nginx terminates TLS. Frontend stays on Vercel.
 - **Ops VPS** — Uptime Kuma (`monitor.ezytools.site`) and Syncthing (GUI on localhost only; sync on `22000`).
 
 Modeled on the deploy pattern from [devops-project](https://github.com/mdw223/devops-project) (GHCR image + Ansible compose pull/up). Postman / e2e / rollback are out of scope here.
@@ -12,10 +12,9 @@ Modeled on the deploy pattern from [devops-project](https://github.com/mdw223/de
 | Hostname | Host | Upstream | Notes |
 |----------|------|----------|-------|
 | `api.islamiccalendarsync.com` | app VPS | `127.0.0.1:3000` | ICS API (`/api` → container) |
-| `api.ezytools.site` | app VPS | `127.0.0.1:8000` | ezytools API |
 | `resources.ezytools.site` | app VPS | `127.0.0.1:8090` | Beszel hub (`henrygd/beszel`); agent needs `beszel_agent_token` / `beszel_agent_key` after UI pairing |
 | `monitor.ezytools.site` | ops VPS | `127.0.0.1:3002` | Uptime Kuma |
-| ICS frontend / `ezytools.site` | Vercel | — | Not served from these VPS hosts |
+| ICS frontend | Vercel | — | Not served from these VPS hosts |
 | Syncthing GUI | ops VPS | `127.0.0.1:8384` | Localhost only (SSH tunnel); peers use TCP/UDP `22000` |
 
 ## Layout
@@ -31,7 +30,7 @@ ansible/
   playbooks/site.yml           # full app bring-up
   playbooks/ops.yml            # full ops bring-up (Kuma + Syncthing)
   playbooks/pull_images.yml    # daily / manual image pull (app stacks)
-  roles/docker ufw nginx_edge certbot ics ezytools beszel uptime_kuma syncthing
+  roles/docker ufw nginx_edge certbot ics beszel uptime_kuma syncthing
 .github/workflows/pull-images.yml
 ```
 
@@ -41,9 +40,9 @@ ansible/
 
 | Source | File | Holds |
 |--------|------|--------|
-| Secrets | [`inventory/group_vars/app_vps/secrets.yml`](ansible/inventory/group_vars/app_vps/secrets.yml.example) (gitignored; copy from `.example`) | Passwords, PATs, OAuth client secrets, encryption keys, `ezytools_admin_emails` → `ADMIN_EMAILS`, `certbot_email`, optional Beszel agent `TOKEN`/`KEY` |
+| Secrets | [`inventory/group_vars/app_vps/secrets.yml`](ansible/inventory/group_vars/app_vps/secrets.yml.example) (gitignored; copy from `.example`) | Passwords, PATs, OAuth client secrets, `certbot_email`, optional Beszel agent `TOKEN`/`KEY` |
 | Public | [`inventory/group_vars/app_vps/public.yml`](ansible/inventory/group_vars/app_vps/public.yml) | Domains, image names, frontend URLs, DB names, host ports |
-| Template defaults | `roles/ics/templates/env.j2`, `roles/ezytools/templates/env.j2` | Stable app settings (Redis port, JWT expiry, rate limits, SMTP port) and URLs derived from public vars (e.g. Google callback from `*_api_domain`) |
+| Template defaults | `roles/ics/templates/env.j2` | Stable app settings (Redis port, JWT expiry, rate limits, SMTP port) and URLs derived from public vars (e.g. Google callback from `*_api_domain`) |
 
 Ops VPS only needs [`ops_vps/secrets.yml`](ansible/inventory/group_vars/ops_vps/secrets.yml.example) (`certbot_email`) plus [`ops_vps/public.yml`](ansible/inventory/group_vars/ops_vps/public.yml).
 
@@ -51,10 +50,9 @@ Put credentials in secrets, deploy identity in public, leave knobs you rarely ch
 
 ## One-time setup (app VPS)
 
-1. DNS: A records for `api.islamiccalendarsync.com`, `api.ezytools.site`, and `resources.ezytools.site` → your app VPS. Point `ezytools.site` (and the ICS frontend domain) at Vercel.
-2. Publish API images to GHCR (see app repos):  
-   `ghcr.io/mdw223/islamic-calendar-sync-api:latest`  
-   `ghcr.io/mdw223/ezytools-api:latest`
+1. DNS: A records for `api.islamiccalendarsync.com` and `resources.ezytools.site` → your app VPS. Point the ICS frontend domain at Vercel.
+2. Publish the API image to GHCR (see app repo):  
+   `ghcr.io/mdw223/islamic-calendar-sync-api:latest`
 3. On your laptop:
 
 ```bash
@@ -70,17 +68,16 @@ ansible-playbook playbooks/site.yml
 
 `site.yml` installs Docker and UFW (22/80/443), places HTTP nginx sites, obtains Let's Encrypt certs, switches nginx to HTTPS, then:
 
-1. Fetches each app’s **`compose.ghcr.yml`** from GitHub into `/opt/ics/compose.yml` and `/opt/ezytools/compose.yml` (single source of truth in the app repos)
+1. Fetches the app’s **`compose.ghcr.yml`** from GitHub into `/opt/ics/compose.yml` (single source of truth in the app repo)
 2. Writes `.env` from `env.j2` (public.yml + secrets.yml + template defaults; see [Config](#config-secrets-vs-public-vs-env-templates))
-3. Pulls GHCR images and starts the ICS / ezytools stacks
+3. Pulls GHCR images and starts the ICS stack
 4. Deploys Beszel from the role’s compose template into `/opt/beszel` (Docker Hub images); starts the hub always, and the agent only when `beszel_agent_token` / `beszel_agent_key` are set
 
 App compose files are **not** duplicated in this repo. Edit them in:
 
 - [Islamic-Calendar-Sync/compose.ghcr.yml](https://github.com/mdw223/Islamic-Calendar-Sync/blob/main/compose.ghcr.yml)
-- [Commute_Calculator/compose.ghcr.yml](https://github.com/mdw223/Commute_Calculator/blob/main/compose.ghcr.yml)
 
-`ghcr_token` needs `read:packages` and `contents:read` (private Commute_Calculator).
+`ghcr_token` needs `read:packages` and `contents:read` (if the ICS compose repo is private).
 
 ## One-time setup (ops VPS)
 
@@ -107,7 +104,7 @@ cd ansible
 ansible-playbook playbooks/pull_images.yml
 ```
 
-Re-fetches each app’s `compose.ghcr.yml`, logs into GHCR, then `docker compose pull` + `up -d` for ICS/ezytools, and pulls/recreates Beszel from `/opt/beszel`. Does not rewrite `.env` or nginx. Ops VPS / Uptime Kuma are out of scope for this playbook.
+Re-fetches the app’s `compose.ghcr.yml`, logs into GHCR, then `docker compose pull` + `up -d` for ICS, and pulls/recreates Beszel from `/opt/beszel`. Does not rewrite `.env` or nginx. Ops VPS and Uptime Kuma are out of scope for this playbook.
 
 ## Daily GitHub Actions pull
 
@@ -126,7 +123,6 @@ Repository secrets:
 ## App repos
 
 - **Islamic-Calendar-Sync** — CI builds/pushes the API image; frontend on Vercel with `VITE_API_BASE_URL=https://api.islamiccalendarsync.com/api`.
-- **Commute_Calculator** — CI builds/pushes `ezytools-api`; frontend on Vercel (`https://www.ezytools.site` / `https://ezytools.site`). Set `ezytools_cors_origins` and `ezytools_frontend_url` in `public.yml` so API `CORS_ORIGINS` / `FRONTEND_URL` match how users reach the site. Consolidate to one backend in that repo; this Ansible stack expects a single API image. Set `ezytools_admin_emails` in secrets so `ADMIN_EMAILS` is written to `/opt/ezytools/.env` (admin bootstrap on Google login; required for admin/YouTube admin routes).
 
 ## Notes
 

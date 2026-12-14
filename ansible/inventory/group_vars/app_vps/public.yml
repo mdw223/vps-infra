@@ -18,18 +18,6 @@ ics_github_ref: main
 ics_compose_path: compose.ghcr.yml
 ics_init_sql_path: Sql.Migrations/init.sql
 
-ezytools_dir: /opt/ezytools
-ezytools_image: ghcr.io/mdw223/ezytools-api:latest
-ezytools_api_port: 8000
-ezytools_api_domain: api.ezytools.site
-ezytools_frontend_url: https://www.ezytools.site
-ezytools_cors_origins: "https://www.ezytools.site,https://ezytools.site"
-ezytools_postgres_db: ezytools
-ezytools_postgres_user: ezytools
-ezytools_github_repo: mdw223/Commute_Calculator
-ezytools_github_ref: main
-ezytools_compose_path: compose.ghcr.yml
-
 beszel_dir: /opt/beszel
 beszel_port: 8090
 beszel_domain: resources.ezytools.site
@@ -50,14 +38,10 @@ nginx_sites:
   - domain: "{{ ics_api_domain }}"
     upstream: "127.0.0.1:{{ ics_api_port }}"
     kind: ics
-  - domain: "{{ ezytools_api_domain }}"
-    upstream: "127.0.0.1:{{ ezytools_api_port }}"
-    kind: ezytools
   - domain: "{{ beszel_domain }}"
     upstream: "127.0.0.1:{{ beszel_port }}"
     kind: beszel
 
 certbot_domains:
   - "{{ ics_api_domain }}"
-  - "{{ ezytools_api_domain }}"
   - "{{ beszel_domain }}"

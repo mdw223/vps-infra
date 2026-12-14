@@ -1,5 +1,5 @@
 ---
-# Refresh compose.ghcr.yml from app repos, pull ICS/ezytools/Beszel images, recreate.
+# Refresh compose.ghcr.yml from app repos, pull ICS/Beszel images, recreate.
 # Does not rewrite .env or nginx. Requires stacks bootstrapped via site.yml.
 #
 #   cd ansible && ansible-playbook playbooks/pull_images.yml
@@ -36,7 +36,6 @@
         path: "{{ item }}"
       loop:
         - "{{ ics_dir }}"
-        - "{{ ezytools_dir }}"
         - "{{ beszel_dir }}"
       register: dir_stats
 
@@ -53,18 +52,6 @@
         url: >-
           https://api.github.com/repos/{{ ics_github_repo }}/contents/{{ ics_compose_path }}?ref={{ ics_github_ref }}
         dest: "{{ ics_dir }}/compose.yml"
-        headers:
-          Accept: application/vnd.github.raw+json
-          Authorization: "Bearer {{ github_token | default(ghcr_token) }}"
-        force: true
-        mode: "0644"
-      no_log: true
-
-    - name: Refresh ezytools compose from app repo
-      ansible.builtin.get_url:
-        url: >-
-          https://api.github.com/repos/{{ ezytools_github_repo }}/contents/{{ ezytools_compose_path }}?ref={{ ezytools_github_ref }}
-        dest: "{{ ezytools_dir }}/compose.yml"
         headers:
           Accept: application/vnd.github.raw+json
           Authorization: "Bearer {{ github_token | default(ghcr_token) }}"
@@ -96,16 +83,6 @@
           ansible.builtin.command:
             argv: [docker, compose, up, -d]
             chdir: "{{ ics_dir }}"
-
-        - name: Pull ezytools images
-          ansible.builtin.command:
-            argv: [docker, compose, pull]
-            chdir: "{{ ezytools_dir }}"
-
-        - name: Recreate ezytools containers
-          ansible.builtin.command:
-            argv: [docker, compose, up, -d]
-            chdir: "{{ ezytools_dir }}"
       always:
         - name: Log out of GHCR
           ansible.builtin.command:
