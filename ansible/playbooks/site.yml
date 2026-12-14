@@ -3,7 +3,7 @@
 # Prerequisites:
 #   - ansible/inventory/hosts.yml
 #   - ansible/inventory/group_vars/app_vps/secrets.yml
-#   - DNS A records for api.islamiccalendarsync.com and resources.ezytools.site → this host
+#   - DNS A records for api.islamiccalendarsync.com and resources.islamcalendar.org → this host
 #   - GHCR images already published (:latest) for ICS
 #
 #   cd ansible && ansible-playbook playbooks/site.yml

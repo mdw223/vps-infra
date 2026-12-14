@@ -3,7 +3,7 @@
 Ansible for two Contabo hosts:
 
 - **App VPS** — ICS API + Redis + Postgres, Beszel hub/agent. Host nginx terminates TLS. Frontend stays on Vercel.
-- **Ops VPS** — Uptime Kuma (`monitor.ezytools.site`) and Syncthing (GUI on localhost only; sync on `22000`).
+- **Ops VPS** — Uptime Kuma (`monitor.islamcalendar.org`) and Syncthing (GUI on localhost only; sync on `22000`).
 
 Modeled on the deploy pattern from [devops-project](https://github.com/mdw223/devops-project) (GHCR image + Ansible compose pull/up). Postman / e2e / rollback are out of scope here.
 
@@ -12,8 +12,8 @@ Modeled on the deploy pattern from [devops-project](https://github.com/mdw223/de
 | Hostname | Host | Upstream | Notes |
 |----------|------|----------|-------|
 | `api.islamiccalendarsync.com` | app VPS | `127.0.0.1:3000` | ICS API (`/api` → container) |
-| `resources.ezytools.site` | app VPS | `127.0.0.1:8090` | Beszel hub (`henrygd/beszel`); agent needs `beszel_agent_token` / `beszel_agent_key` after UI pairing |
-| `monitor.ezytools.site` | ops VPS | `127.0.0.1:3002` | Uptime Kuma |
+| `resources.islamcalendar.org` | app VPS | `127.0.0.1:8090` | Beszel hub (`henrygd/beszel`); agent needs `beszel_agent_token` / `beszel_agent_key` after UI pairing |
+| `monitor.islamcalendar.org` | ops VPS | `127.0.0.1:3002` | Uptime Kuma |
 | ICS frontend | Vercel | — | Not served from these VPS hosts |
 | Syncthing GUI | ops VPS | `127.0.0.1:8384` | Localhost only (SSH tunnel); peers use TCP/UDP `22000` |
 
@@ -50,7 +50,7 @@ Put credentials in secrets, deploy identity in public, leave knobs you rarely ch
 
 ## One-time setup (app VPS)
 
-1. DNS: A records for `api.islamiccalendarsync.com` and `resources.ezytools.site` → your app VPS. Point the ICS frontend domain at Vercel.
+1. DNS: A records for `api.islamiccalendarsync.com` and `resources.islamcalendar.org` → your app VPS. Point the ICS frontend domain at Vercel.
 2. Publish the API image to GHCR (see app repo):  
    `ghcr.io/mdw223/islamic-calendar-sync-api:latest`
 3. On your laptop:
@@ -81,7 +81,7 @@ App compose files are **not** duplicated in this repo. Edit them in:
 
 ## One-time setup (ops VPS)
 
-1. DNS: A record for `monitor.ezytools.site` → the ops VPS.
+1. DNS: A record for `monitor.islamcalendar.org` → the ops VPS.
 2. On your laptop:
 
 ```bash
@@ -92,7 +92,7 @@ cp inventory/group_vars/ops_vps/secrets.yml.example inventory/group_vars/ops_vps
 ansible-playbook playbooks/ops.yml
 ```
 
-`ops.yml` installs Docker and UFW (22/80/443 + Syncthing `22000` tcp/udp), nginx + cert for `monitor.ezytools.site`, then:
+`ops.yml` installs Docker and UFW (22/80/443 + Syncthing `22000` tcp/udp), nginx + cert for `monitor.islamcalendar.org`, then:
 
 1. Deploys Uptime Kuma to `/opt/uptime-kuma`
 2. Ensures the Syncthing apt package and `syncthing@syncthing` are running with GUI on `127.0.0.1:8384` only

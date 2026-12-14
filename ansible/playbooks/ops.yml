@@ -4,7 +4,7 @@
 # Prerequisites:
 #   - ansible/inventory/hosts.yml (ops_vps host)
 #   - ansible/inventory/group_vars/ops_vps/secrets.yml
-#   - DNS A record for monitor.ezytools.site → this host
+#   - DNS A record for monitor.islamcalendar.org → this host
 #
 #   cd ansible && ansible-playbook playbooks/ops.yml
 - name: Bootstrap Docker and firewall
