@@ -70,7 +70,7 @@ ansible-playbook playbooks/site.yml
 
 1. Fetches the app’s **`compose.ghcr.yml`** from GitHub into `/opt/ics/compose.yml` (single source of truth in the app repo)
 2. Writes `.env` from `env.j2` (public.yml + secrets.yml + template defaults; see [Config](#config-secrets-vs-public-vs-env-templates))
-3. Pulls GHCR images and starts the ICS stack
+3. Pulls GHCR images, applies pending `Sql.Migrations` with `docker compose run --rm -T api node scripts/runMigrations.js up`, then starts the ICS stack. A failed migration leaves the current API container running.
 4. Deploys Beszel from the role’s compose template into `/opt/beszel` (Docker Hub images); starts the hub always, and the agent only when `beszel_agent_token` / `beszel_agent_key` are set
 
 App compose files are **not** duplicated in this repo. Edit them in:
@@ -104,7 +104,7 @@ cd ansible
 ansible-playbook playbooks/pull_images.yml
 ```
 
-Re-fetches the app’s `compose.ghcr.yml`, logs into GHCR, then `docker compose pull` + `up -d` for ICS, and pulls/recreates Beszel from `/opt/beszel`. Does not rewrite `.env` or nginx. Ops VPS and Uptime Kuma are out of scope for this playbook.
+Re-fetches the app’s `compose.ghcr.yml`, logs into GHCR, pulls the ICS image, applies pending migrations with `docker compose run --rm -T api node scripts/runMigrations.js up`, then `up -d`. A failed migration does not replace the API container. Also pulls and recreates Beszel from `/opt/beszel`. Does not rewrite `.env` or nginx. Ops VPS and Uptime Kuma are out of scope for this playbook.
 
 ## Daily GitHub Actions pull
 

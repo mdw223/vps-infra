@@ -81,6 +81,20 @@
         argv: [docker, compose, pull]
         chdir: "{{ ics_dir }}"
 
+    - name: Apply ICS database migrations
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - run
+          - --rm
+          - -T
+          - api
+          - node
+          - scripts/runMigrations.js
+          - up
+        chdir: "{{ ics_dir }}"
+
     - name: Start ICS containers
       ansible.builtin.command:
         argv: [docker, compose, up, -d]

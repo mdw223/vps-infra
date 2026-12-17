@@ -1,5 +1,7 @@
 ---
-# Refresh compose.ghcr.yml from app repos, pull ICS/Beszel images, recreate.
+# Refresh compose.ghcr.yml from app repos, pull ICS/Beszel images, apply
+# pending Sql.Migrations with the new API image, then recreate.
+# A failed migration stops the play before the API container is replaced.
 # Does not rewrite .env or nginx. Requires stacks bootstrapped via site.yml.
 #
 #   cd ansible && ansible-playbook playbooks/pull_images.yml
@@ -77,6 +79,20 @@
         - name: Pull ICS images
           ansible.builtin.command:
             argv: [docker, compose, pull]
+            chdir: "{{ ics_dir }}"
+
+        - name: Apply ICS database migrations
+          ansible.builtin.command:
+            argv:
+              - docker
+              - compose
+              - run
+              - --rm
+              - -T
+              - api
+              - node
+              - scripts/runMigrations.js
+              - up
             chdir: "{{ ics_dir }}"
 
         - name: Recreate ICS containers
