@@ -1,9 +1,10 @@
 # Ansible local inventory and secrets
 ansible/inventory/hosts.yml
-ansible/inventory/group_vars/app_vps/secrets.yml
-ansible/inventory/group_vars/app_vps/vault.yml
 ansible/inventory/group_vars/ops_vps/secrets.yml
 ansible/inventory/group_vars/ops_vps/vault.yml
+# Leftover app VPS secrets from the retired ICS host
+ansible/inventory/group_vars/app_vps/secrets.yml
+ansible/inventory/group_vars/app_vps/vault.yml
 
 # Local env / editor
 .env
