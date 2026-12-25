@@ -2,15 +2,11 @@
 
 Ansible for the Contabo ops VPS: Uptime Kuma (`monitor.islamcalendar.org`) and Syncthing (GUI on localhost only; sync on `22000`).
 
-The ICS API, Postgres, and Redis run on Render. The frontend stays on Vercel. Follow [`docs/ics-render.md`](docs/ics-render.md) for that stack.
-
 ## Host map
 
 | Hostname | Host | Upstream | Notes |
 |----------|------|----------|-------|
 | `monitor.islamcalendar.org` | ops VPS | `127.0.0.1:3002` | Uptime Kuma |
-| ICS API | Render | — | `api.islamiccalendarsync.com` |
-| ICS frontend | Vercel | — | `www.islamiccalendarsync.com` |
 | Syncthing GUI | ops VPS | `127.0.0.1:8384` | Localhost only (SSH tunnel); peers use TCP/UDP `22000` |
 
 ## Layout
@@ -22,7 +18,6 @@ ansible/
   inventory/group_vars/ops_vps/secrets.yml.example
   playbooks/ops.yml            # Docker, UFW, nginx, Kuma, Syncthing
   roles/docker ufw nginx_edge certbot uptime_kuma syncthing
-docs/ics-render.md
 ```
 
 ## Config
@@ -49,10 +44,6 @@ ansible-playbook playbooks/ops.yml
 
 1. Deploys Uptime Kuma to `/opt/uptime-kuma`
 2. Ensures the Syncthing apt package and `syncthing@syncthing` are running with GUI on `127.0.0.1:8384` only
-
-## ICS on Render
-
-ICS API, Postgres, and Redis are on Render. See [`docs/ics-render.md`](docs/ics-render.md).
 
 ## Notes
 
